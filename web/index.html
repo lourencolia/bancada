@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bancada · ordens de serviço</title>
+<style>
+  :root {
+    --fundo: #f3f0e8;
+    --painel: #fffdf8;
+    --painel-2: #f8f4ea;
+    --tinta: #1d2230;
+    --tinta-2: #5b6272;
+    --linha: #e2dccd;
+    --acao: #d9481f;
+    --acao-forte: #b83a16;
+    --sobre-acao: #fff;
+    --fila: #1f6f8b;
+    --fila-suave: #dcecf1;
+    --pilha: #7a4fb5;
+    --pilha-suave: #ebe3f6;
+    --lista: #2f7d4f;
+    --lista-suave: #ddefe3;
+    --vetor: #a8620a;
+    --vetor-suave: #f6e8cf;
+    --sombra: 0 1px 2px rgba(29, 34, 48, .06), 0 8px 24px rgba(29, 34, 48, .06);
+    --raio: 18px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #14161c;
+      --painel: #1d2028;
+      --painel-2: #252933;
+      --tinta: #eeeae0;
+      --tinta-2: #a2a7b4;
+      --linha: #323744;
+      --acao: #f0683f;
+      --acao-forte: #ff7d55;
+      --sobre-acao: #1b0d07;
+      --fila: #6cc3de;
+      --fila-suave: #1c3540;
+      --pilha: #b79aea;
+      --pilha-suave: #2d2542;
+      --lista: #74c996;
+      --lista-suave: #1d3527;
+      --vetor: #e6ac55;
+      --vetor-suave: #3a2d17;
+      --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--tinta);
+    font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, p { margin: 0; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  .pagina { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+
+  header.topo {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 20px; margin-bottom: 24px;
+  }
+  .marca { display: flex; align-items: center; gap: 14px; }
+  .marca .selo {
+    width: 46px; height: 46px; border-radius: 14px; background: var(--acao); color: var(--sobre-acao);
+    display: grid; place-items: center; font-weight: 800; font-size: 22px;
+  }
+  .marca h1 { font-size: 26px; letter-spacing: -.02em; line-height: 1.1; }
+  .marca p { color: var(--tinta-2); font-size: 13px; }
+  .resumo { display: flex; gap: 10px; flex-wrap: wrap; }
+  .resumo div {
+    background: var(--painel); border: 1px solid var(--linha); border-radius: 14px;
+    padding: 8px 16px; min-width: 104px;
+  }
+  .resumo strong { display: block; font-size: 22px; line-height: 1.15; }
+  .resumo span { font-size: 12px; color: var(--tinta-2); }
+
+  .grade { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .coluna { display: grid; gap: 20px; min-width: 0; }
+  @media (max-width: 920px) { .grade { grid-template-columns: 1fr; } }
+
+  .painel {
+    background: var(--painel); border: 1px solid var(--linha); border-radius: var(--raio);
+    box-shadow: var(--sombra); padding: 20px; min-width: 0;
+  }
+  .painel > .cabeca {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px;
+  }
+  .painel h2 { font-size: 17px; letter-spacing: -.01em; }
+  .etiqueta {
+    display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600;
+  }
+  .etiqueta.fila { background: var(--fila-suave); color: var(--fila); }
+  .etiqueta.pilha { background: var(--pilha-suave); color: var(--pilha); }
+  .etiqueta.lista { background: var(--lista-suave); color: var(--lista); }
+  .etiqueta.vetor { background: var(--vetor-suave); color: var(--vetor); }
+  .vazio { color: var(--tinta-2); font-size: 14px; padding: 14px 0; }
+
+  .botao {
+    border: 1px solid var(--linha); background: var(--painel); border-radius: 999px;
+    padding: 7px 15px; font-weight: 600; font-size: 13.5px; cursor: pointer; white-space: nowrap;
+    transition: transform .08s, background .15s, border-color .15s;
+  }
+  .botao:hover:not(:disabled) { border-color: var(--tinta-2); }
+  .botao:active:not(:disabled) { transform: translateY(1px); }
+  .botao:disabled { opacity: .45; cursor: not-allowed; }
+  .botao.principal { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); }
+  .botao.principal:hover:not(:disabled) { background: var(--acao-forte); border-color: var(--acao-forte); }
+  .botao.pequeno { padding: 4px 11px; font-size: 12.5px; }
+  :focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; }
+
+  form.nova { display: grid; gap: 12px; }
+  label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--tinta-2); }
+  input, select, textarea {
+    width: 100%; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 10px;
+    padding: 9px 11px; font-size: 14.5px; color: var(--tinta);
+  }
+  textarea { resize: vertical; min-height: 84px; }
+
+  /* Fila: a saída fica à esquerda, a entrada à direita. */
+  .trilho { display: flex; align-items: stretch; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }
+  .ponta {
+    flex: none; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center;
+    font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--fila);
+  }
+  .senha {
+    flex: none; width: 178px; background: var(--painel-2); border: 1px solid var(--linha);
+    border-radius: 14px; padding: 12px; position: relative;
+  }
+  .senha.primeira { border-color: var(--fila); background: var(--fila-suave); }
+  .senha .num { font-weight: 700; color: var(--fila); font-size: 13px; }
+  .senha .nome { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .senha .det { font-size: 12.5px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .senha .marca-prox {
+    position: absolute; top: 10px; right: 10px; font-size: 10.5px; font-weight: 700;
+    background: var(--fila); color: var(--painel); border-radius: 999px; padding: 1px 8px;
+  }
+
+  .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .cartao { background: var(--painel-2); border: 1px solid var(--linha); border-radius: 14px; padding: 14px; }
+  .cartao .linha1 { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .cartao .det { font-size: 13px; color: var(--tinta-2); margin: 2px 0 12px; }
+  .cartao .acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* Pilha: o topo fica em cima. */
+  .pilha-itens { display: grid; gap: 6px; max-height: 330px; overflow-y: auto; }
+  .acao-item {
+    background: var(--painel-2); border: 1px solid var(--linha); border-radius: 12px; padding: 9px 12px;
+    font-size: 13.5px;
+  }
+  .acao-item.topo { border-color: var(--pilha); background: var(--pilha-suave); }
+  .acao-item small { display: block; color: var(--tinta-2); font-size: 11.5px; }
+  .acao-item .marca-topo { font-size: 10.5px; font-weight: 700; color: var(--pilha); text-transform: uppercase; letter-spacing: .08em; }
+
+  /* Linha do tempo */
+  .tempo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+  .tempo .seta { width: 42px; height: 42px; padding: 0; font-size: 18px; border-radius: 50%; }
+  .evento { background: var(--lista-suave); border: 1px solid var(--lista); border-radius: 14px; padding: 16px 18px; min-height: 96px; }
+  .evento .quando { font-size: 12px; color: var(--lista); font-weight: 700; }
+  .evento .texto { font-size: 16px; margin-top: 2px; overflow-wrap: anywhere; }
+  .pontos { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+  .pontos i { width: 9px; height: 9px; border-radius: 50%; background: var(--linha); }
+  .pontos i.atual { background: var(--lista); transform: scale(1.35); }
+  .pontos span { font-size: 12px; color: var(--tinta-2); margin-left: 8px; }
+
+  /* Consulta */
+  .filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .filtros label { min-width: 150px; flex: 1; }
+  .medidas {
+    background: var(--vetor-suave); color: var(--vetor); border-radius: 12px; padding: 9px 14px;
+    font-size: 13px; font-weight: 600; margin-bottom: 12px;
+  }
+  .rolagem { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; color: var(--tinta-2); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+  th.ordenado { color: var(--vetor); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td.valor, th.valor { text-align: right; white-space: nowrap; }
+  .situacao { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .situacao.aguardando { background: var(--fila-suave); color: var(--fila); }
+  .situacao.em_reparo { background: var(--vetor-suave); color: var(--vetor); }
+  .situacao.concluida { background: var(--lista-suave); color: var(--lista); }
+
+  dialog { border: 1px solid var(--linha); border-radius: var(--raio); background: var(--painel); color: var(--tinta); padding: 22px; width: min(420px, 92vw); }
+  dialog::backdrop { background: rgba(15, 17, 22, .45); }
+  dialog h3 { margin-bottom: 12px; }
+  dialog .acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+  .aviso {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0;
+    background: var(--tinta); color: var(--fundo); padding: 10px 18px; border-radius: 999px;
+    font-size: 14px; font-weight: 600; pointer-events: none; transition: opacity .2s, transform .2s;
+    max-width: 92vw; text-align: center;
+  }
+  .aviso.visivel { opacity: 1; transform: translate(-50%, 0); }
+  .aviso.erro { background: #b3261e; color: #fff; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+
+  <header class="topo">
+    <div class="marca">
+      <div class="selo" aria-hidden="true">B</div>
+      <div>
+        <h1>Bancada</h1>
+        <p>Ordens de serviço da assistência técnica</p>
+      </div>
+    </div>
+    <div class="resumo" aria-label="Resumo">
+      <div><strong id="r-fila">0</strong><span>na fila</span></div>
+      <div><strong id="r-bancada">0</strong><span>na bancada</span></div>
+      <div><strong id="r-concluidas">0</strong><span>concluídas</span></div>
+    </div>
+  </header>
+
+  <div class="grade">
+    <div class="coluna">
+
+      <section class="painel">
+        <div class="cabeca"><div><h2>Nova ordem de serviço</h2></div></div>
+        <form class="nova" id="form-nova" autocomplete="off">
+          <label>Cliente <input name="cliente" required maxlength="80"></label>
+          <label>Aparelho <input name="aparelho" required maxlength="80"></label>
+          <label>Defeito relatado <input name="defeito" required maxlength="200"></label>
+          <label>Valor do orçamento (R$) <input name="valor" required inputmode="decimal" placeholder="150,00"></label>
+          <button class="botao principal" type="submit">Abrir e colocar na fila</button>
+        </form>
+      </section>
+
+      <section class="painel">
+        <div class="cabeca">
+          <div>
+            <h2>Últimas ações</h2>
+            <span class="etiqueta pilha">Pilha · LIFO · desfazer em O(1)</span>
+          </div>
+          <button class="botao" id="btn-desfazer">Desfazer</button>
+        </div>
+        <div class="pilha-itens" id="pilha"></div>
+      </section>
+
+    </div>
+    <div class="coluna">
+
+      <section class="painel">
+        <div class="cabeca">
+          <div>
+            <h2>Fila de espera</h2>
+            <span class="etiqueta fila">Fila · FIFO · entrar e sair em O(1)</span>
+          </div>
+          <button class="botao principal" id="btn-chamar">Chamar próxima</button>
+        </div>
+        <div id="fila"></div>
+      </section>
+
+      <section class="painel">
+        <div class="cabeca"><div><h2>Na bancada</h2></div></div>
+        <div id="bancada"></div>
+      </section>
+
+      <section class="painel" id="painel-linha">
+        <div class="cabeca">
+          <div>
+            <h2 id="linha-titulo">Linha do tempo</h2>
+            <span class="etiqueta lista">Lista duplamente encadeada · cada passo em O(1)</span>
+          </div>
+          <button class="botao pequeno" id="btn-fechar-linha" hidden>Fechar</button>
+        </div>
+        <div id="linha"></div>
+      </section>
+
+      <section class="painel">
+        <div class="cabeca">
+          <div>
+            <h2>Todas as ordens</h2>
+            <span class="etiqueta vetor">Vetor · ordenado na aplicação, sem ORDER BY</span>
+          </div>
+        </div>
+        <div class="filtros">
+          <label>Ordenar por <select id="f-campo"></select></label>
+          <label>Sentido
+            <select id="f-sentido">
+              <option value="crescente">Crescente</option>
+              <option value="decrescente">Decrescente</option>
+            </select>
+          </label>
+          <label>Algoritmo <select id="f-algoritmo"></select></label>
+        </div>
+        <div class="medidas mono" id="medidas" hidden></div>
+        <div class="rolagem" id="consulta"></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg-anotar">
+  <form method="dialog" id="form-anotar">
+    <h3 id="anotar-titulo">Anotar</h3>
+    <label>Anotação <textarea name="texto" required maxlength="300"></textarea></label>
+    <div class="acoes">
+      <button class="botao" type="button" id="anotar-cancelar">Cancelar</button>
+      <button class="botao principal" type="submit">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (seletor) => document.querySelector(seletor);
+
+// Cria elementos sem innerHTML: todo texto do usuário entra como texto puro.
+function el(tag, props, ...filhos) {
+  const no = document.createElement(tag);
+  for (const [chave, valor] of Object.entries(props || {})) {
+    if (valor == null || valor === false) continue;
+    if (chave === 'class') no.className = valor;
+    else if (chave.startsWith('on')) no.addEventListener(chave.slice(2), valor);
+    else if (chave === 'disabled') no.disabled = true;
+    else no.setAttribute(chave, valor);
+  }
+  for (const filho of filhos) if (filho != null) no.append(filho);
+  return no;
+}
+
+const reais = (centavos) =>
+  (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const quando = (iso) => {
+  const [data, hora] = iso.split('T');
+  const [, mes, dia] = data.split('-');
+  return `${dia}/${mes} às ${hora.slice(0, 5)}`;
+};
+
+let opcoes = { campos: {}, situacoes: {}, algoritmos: {} };
+let anotandoId = null;
+let temporizador = null;
+
+function avisar(texto, erro) {
+  const aviso = $('#aviso');
+  aviso.textContent = texto;
+  aviso.className = 'aviso visivel' + (erro ? ' erro' : '');
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => { aviso.className = 'aviso'; }, 3200);
+}
+
+async function api(metodo, rota, corpo) {
+  const resposta = await fetch(rota, {
+    method: metodo,
+    headers: corpo ? { 'Content-Type': 'application/json' } : undefined,
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  const dados = await resposta.json();
+  if (!resposta.ok) throw new Error(dados.erro || 'Algo deu errado.');
+  return dados;
+}
+
+// Executa uma operação, redesenha tudo e mostra a mensagem do servidor.
+async function agir(rota, corpo) {
+  try {
+    const estado = await api('POST', rota, corpo || {});
+    desenhar(estado);
+    await consultar();
+    if (estado.mensagem) avisar(estado.mensagem);
+    return true;
+  } catch (erro) {
+    avisar(erro.message, true);
+    return false;
+  }
+}
+
+function desenhar(estado) {
+  $('#r-fila').textContent = estado.resumo.aguardando;
+  $('#r-bancada').textContent = estado.resumo.em_reparo;
+  $('#r-concluidas').textContent = estado.resumo.concluida;
+  desenharFila(estado.fila);
+  desenharBancada(estado.bancada);
+  desenharPilha(estado.acoes);
+  desenharLinha(estado.linha);
+}
+
+function desenharFila(fila) {
+  const alvo = $('#fila');
+  $('#btn-chamar').disabled = fila.length === 0;
+  if (fila.length === 0) {
+    alvo.replaceChildren(el('p', { class: 'vazio' }, 'Ninguém esperando. Abra uma ordem para ela entrar na fila.'));
+    return;
+  }
+  const trilho = el('div', { class: 'trilho' }, el('div', { class: 'ponta' }, 'saída'));
+  fila.forEach((ordem, indice) => {
+    trilho.append(el('div', { class: 'senha' + (indice === 0 ? ' primeira' : '') },
+      indice === 0 ? el('span', { class: 'marca-prox' }, 'próxima') : null,
+      el('div', { class: 'num mono' }, `#${ordem.id} · ${indice + 1}º`),
+      el('div', { class: 'nome', title: ordem.cliente }, ordem.cliente),
+      el('div', { class: 'det', title: ordem.aparelho }, ordem.aparelho),
+      el('div', { class: 'det', title: ordem.defeito }, ordem.defeito),
+    ));
+  });
+  trilho.append(el('div', { class: 'ponta' }, 'entrada'));
+  alvo.replaceChildren(trilho);
+}
+
+function desenharBancada(ordens) {
+  const alvo = $('#bancada');
+  if (ordens.length === 0) {
+    alvo.replaceChildren(el('p', { class: 'vazio' }, 'Nenhum aparelho na bancada. Chame a próxima ordem da fila.'));
+    return;
+  }
+  alvo.replaceChildren(el('div', { class: 'cartoes' }, ...ordens.map((ordem) =>
+    el('div', { class: 'cartao' },
+      el('div', { class: 'linha1' },
+        el('span', {}, `#${ordem.id} · ${ordem.cliente}`),
+        el('span', { class: 'mono' }, reais(ordem.valor_centavos))),
+      el('div', { class: 'det' }, `${ordem.aparelho} · ${ordem.defeito}`),
+      el('div', { class: 'acoes' },
+        el('button', { class: 'botao pequeno principal', onclick: () => agir('/api/concluir', { id: ordem.id }) }, 'Concluir'),
+        el('button', { class: 'botao pequeno', onclick: () => abrirAnotacao(ordem) }, 'Anotar'),
+        el('button', { class: 'botao pequeno', onclick: () => abrirLinha(ordem.id) }, 'Linha do tempo')),
+    ))));
+}
+
+function desenharPilha(acoes) {
+  const alvo = $('#pilha');
+  $('#btn-desfazer').disabled = acoes.length === 0;
+  if (acoes.length === 0) {
+    alvo.replaceChildren(el('p', { class: 'vazio' }, 'Nada para desfazer.'));
+    return;
+  }
+  alvo.replaceChildren(...acoes.map((acao, indice) =>
+    el('div', { class: 'acao-item' + (indice === 0 ? ' topo' : '') },
+      indice === 0 ? el('span', { class: 'marca-topo' }, 'topo · próxima a desfazer') : null,
+      el('div', {}, acao.descricao),
+      el('small', {}, quando(acao.criado_em)))));
+}
+
+function desenharLinha(linha) {
+  const alvo = $('#linha');
+  $('#btn-fechar-linha').hidden = !linha;
+  if (!linha) {
+    $('#linha-titulo').textContent = 'Linha do tempo';
+    alvo.replaceChildren(el('p', { class: 'vazio' },
+      'Escolha "Linha do tempo" em uma ordem para percorrer o histórico dela, um evento por vez.'));
+    return;
+  }
+  $('#linha-titulo').textContent = `Linha do tempo · OS #${linha.ordem.id} · ${linha.ordem.cliente}`;
+  const mover = (direcao) => agir('/api/linha/mover', { direcao });
+  const pontos = el('div', { class: 'pontos' });
+  for (let i = 1; i <= linha.total; i++) {
+    pontos.append(el('i', { class: i === linha.posicao ? 'atual' : '' }));
+  }
+  pontos.append(el('span', {}, `evento ${linha.posicao} de ${linha.total}`));
+  alvo.replaceChildren(
+    el('div', { class: 'tempo' },
+      el('button', { class: 'botao seta', 'aria-label': 'Evento anterior', disabled: !linha.tem_anterior, onclick: () => mover('anterior') }, '←'),
+      el('div', { class: 'evento' },
+        el('div', { class: 'quando' }, quando(linha.evento.criado_em)),
+        el('div', { class: 'texto' }, linha.evento.descricao)),
+      el('button', { class: 'botao seta', 'aria-label': 'Próximo evento', disabled: !linha.tem_proximo, onclick: () => mover('proximo') }, '→')),
+    pontos);
+}
+
+async function abrirLinha(id) {
+  if (await agir('/api/linha/abrir', { id })) {
+    $('#painel-linha').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function abrirAnotacao(ordem) {
+  anotandoId = ordem.id;
+  $('#anotar-titulo').textContent = `Anotar na OS #${ordem.id}`;
+  $('#form-anotar').reset();
+  $('#dlg-anotar').showModal();
+}
+
+async function consultar() {
+  const campo = $('#f-campo').value;
+  const filtros = new URLSearchParams({
+    campo, sentido: $('#f-sentido').value, algoritmo: $('#f-algoritmo').value,
+  });
+  let resultado;
+  try {
+    resultado = await api('GET', '/api/consulta?' + filtros);
+  } catch (erro) {
+    avisar(erro.message, true);
+    return;
+  }
+  const medidas = $('#medidas');
+  const alvo = $('#consulta');
+  if (resultado.total === 0) {
+    medidas.hidden = true;
+    alvo.replaceChildren(el('p', { class: 'vazio' }, 'Nenhuma ordem cadastrada ainda.'));
+    return;
+  }
+  medidas.hidden = false;
+  medidas.textContent =
+    `${resultado.nome_algoritmo} · ${resultado.total} registros · ${resultado.comparacoes} comparações · ` +
+    `${resultado.duracao_ms.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ms · ` +
+    `tempo ${resultado.tempo} · espaço ${resultado.espaco}`;
+
+  const colunas = [['id', 'Nº'], ['cliente', 'Cliente'], ['aparelho', 'Aparelho'], ['valor', 'Valor'], ['status', 'Situação']];
+  const seta = resultado.decrescente ? ' ↓' : ' ↑';
+  alvo.replaceChildren(el('table', {},
+    el('thead', {}, el('tr', {},
+      ...colunas.map(([chave, rotulo]) => el('th', {
+        class: (chave === 'valor' ? 'valor ' : '') + (chave === campo ? 'ordenado' : ''),
+      }, rotulo + (chave === campo ? seta : ''))),
+      el('th', {}, ''))),
+    el('tbody', {}, ...resultado.ordens.map((ordem) => el('tr', {},
+      el('td', { class: 'mono' }, '#' + ordem.id),
+      el('td', {}, ordem.cliente),
+      el('td', {}, ordem.aparelho),
+      el('td', { class: 'valor mono' }, reais(ordem.valor_centavos)),
+      el('td', {}, el('span', { class: 'situacao ' + ordem.status }, opcoes.situacoes[ordem.status] || ordem.status)),
+      el('td', {}, el('button', { class: 'botao pequeno', onclick: () => abrirLinha(ordem.id) }, 'Linha do tempo')),
+    )))));
+}
+
+$('#form-nova').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const formulario = evento.target;
+  const dados = Object.fromEntries(new FormData(formulario));
+  if (await agir('/api/ordens', dados)) {
+    formulario.reset();
+    formulario.cliente.focus();
+  }
+});
+$('#btn-chamar').addEventListener('click', () => agir('/api/chamar'));
+$('#btn-desfazer').addEventListener('click', () => agir('/api/desfazer'));
+$('#btn-fechar-linha').addEventListener('click', () => agir('/api/linha/fechar'));
+$('#anotar-cancelar').addEventListener('click', () => $('#dlg-anotar').close());
+$('#form-anotar').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const texto = new FormData(evento.target).get('texto');
+  if (await agir('/api/anotar', { id: anotandoId, texto })) $('#dlg-anotar').close();
+});
+for (const id of ['#f-campo', '#f-sentido', '#f-algoritmo']) {
+  $(id).addEventListener('change', consultar);
+}
+
+async function iniciar() {
+  try {
+    opcoes = await api('GET', '/api/opcoes');
+    for (const [chave, rotulo] of Object.entries(opcoes.campos)) {
+      $('#f-campo').append(el('option', { value: chave }, rotulo));
+    }
+    for (const [chave, info] of Object.entries(opcoes.algoritmos)) {
+      $('#f-algoritmo').append(el('option', { value: chave }, info.nome));
+    }
+    desenhar(await api('GET', '/api/estado'));
+    await consultar();
+  } catch (erro) {
+    avisar('Não consegui falar com o servidor. Ele está rodando?', true);
+  }
+}
+iniciar();
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# O projeto usa apenas a biblioteca padrão do Python 3.9 ou superior
+# (sqlite3, http.server, json, unittest). Não há pacotes para instalar.
