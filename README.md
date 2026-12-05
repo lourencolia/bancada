@@ -3,10 +3,7 @@
 Sistema de ordens de serviço para uma assistência técnica de eletrônicos.
 Projeto Integrador da disciplina Estruturas Lineares (UMC, Prof. Leonardo Torres).
 
-**Grupo:** _nome 1_, _nome 2_, _nome 3_
-
-> Este README segue uma estrutura própria. Quando o template do professor
-> estiver em mãos, o conteúdo abaixo deve ser encaixado nas seções dele.
+**Grupo:** Liandra Lourenço e Nader El Khechen
 
 ## O problema
 
