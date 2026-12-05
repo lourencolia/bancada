@@ -5,6 +5,8 @@ Projeto Integrador da disciplina Estruturas Lineares (UMC, Prof. Leonardo Torres
 
 **Grupo:** Liandra Lourenço e Nader El Khechen
 
+**Repositório:** https://github.com/lourencolia/bancada
+
 ## O problema
 
 Uma assistência técnica recebe aparelhos ao longo do dia e precisa:
