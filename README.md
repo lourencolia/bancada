@@ -98,14 +98,3 @@ ordenacao.py     Merge Sort, Quick Sort e Insertion Sort
 estruturas/      Fila, Pilha e ListaDupla
 tests/           testes automatizados
 ```
-
-## Roteiro para a apresentação (terminal)
-
-1. `python3 main.py --demo` e depois `python3 main.py`.
-2. Opção **1**: abrir duas ordens. Opção **2**: elas aparecem no fim da fila.
-3. Opção **3**: chamar a próxima. Sai a mais antiga (FIFO).
-4. Opção **6**: anotar na ordem chamada. Opção **8**: a anotação está no topo da pilha.
-5. Opção **7** duas vezes: desfaz a anotação e depois a chamada (LIFO); a ordem volta para a frente da fila.
-6. Opção **9**: abrir a linha do tempo da OS 1 e andar com `a` e `p`.
-7. Opção **10**: ordenar por cliente com Merge Sort e repetir com Insertion Sort para comparar as comparações.
-8. Sair, abrir de novo e mostrar que fila e pilha voltaram do banco.
